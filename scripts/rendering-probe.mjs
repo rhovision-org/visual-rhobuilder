@@ -83,14 +83,22 @@ async function connect(url) {
 
 async function launch(chrome) {
   const profile = mkdtempSync(join(tmpdir(), "vrb-probe-"));
-  const port = 9400 + Math.floor(Math.random() * 400);
-  const child = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
-  const url = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i++) {
-    try { await fetch(`${url}/json/version`); return { child, url, profile }; } catch { await new Promise((done) => setTimeout(done, 100)); }
+  let stderr = "";
+  const child = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  const active = join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 200; i++) {
+    let port = "";
+    try { port = readFileSync(active, "utf8").split("\n")[0].trim(); } catch { /* not written yet */ }
+    port ||= stderr.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/)?.[1] ?? "";
+    if (port) {
+      const url = `http://127.0.0.1:${port}`;
+      try { await fetch(`${url}/json/version`); return { child, url, profile }; } catch { /* not ready */ }
+    }
+    await new Promise((done) => setTimeout(done, 100));
   }
-  child.kill();
-  throw new Error("Chromium did not open its debugging port");
+  child.kill("SIGKILL");
+  throw new Error(`Chromium did not open its debugging port${stderr ? `: ${stderr.slice(0, 500)}` : ""}`);
 }
 
 let origin = "";
