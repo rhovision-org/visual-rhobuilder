@@ -10,6 +10,8 @@
 // The app runs in this page, for trying it out, or on a test network, for
 // people at different computers. Then app.me is the person in this browser.
 
+import { redraw } from "./redraw.js";
+
 import { notesOfApp, problemsOfApp, rholangOfApp } from "./app-contract.js";
 import { isAddress, isApp, openApp, putApp } from "./app-net.js";
 import { startApp } from "./app-run.js";
@@ -353,7 +355,6 @@ export function createAppView(section, h, page) {
   }
 
   function render() {
-    const at = [...section.querySelectorAll("input, select, button")].indexOf(document.activeElement);
     const problems = problemsOfApp(page.design(), page.registry());
     const slug = page.design().app.slug || "app";
     const head = h("div", { className: "panel-head" },
@@ -390,8 +391,7 @@ export function createAppView(section, h, page) {
       body.push(h("div", { className: "my-apps" }, h("h3", {}, "Put on the testnet from this browser"),
         h("ul", {}, apps.map(({ name, at, link: href }) => h("li", {}, h("a", { href }, name), h("small", {}, ` ${new Date(at).toLocaleString()}`))))));
     }
-    section.replaceChildren(head, ...body.filter(Boolean));
-    if (at >= 0) [...section.querySelectorAll("input, select, button")][at]?.focus({ preventScroll: true });
+    redraw(section, [head, ...body]);
   }
 
   function recordText(id, value) {

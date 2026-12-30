@@ -14,6 +14,7 @@ import { LEVELS, LEVEL_KEY, chooseLevel } from "./levels.js";
 import {
   ORDERS, callOf, choices, createRun, isRecord, labelOf, pick, readsOnly, starters, step, story, tryEveryOrder,
 } from "./process.js";
+import { redraw } from "./redraw.js";
 import { peopleOf, startRun } from "./runner.js";
 import { renderPeople, renderReviewers, setUpTrust } from "./trust-view.js";
 
@@ -44,6 +45,7 @@ const state = {
   check: null, // the engine
   report: null,
   selected: null,
+  connecting: null, // the box a keyboard connection starts from
   tab: "run",
   file: null,
   run: null,
@@ -84,18 +86,6 @@ function s(tag, attrs = {}, ...children) {
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
   element.append(...children);
   return element;
-}
-
-// Redraw a panel without losing the reader's place or the control in use.
-function redraw(container, children) {
-  const controls = () => [...container.querySelectorAll("input, select, textarea, button")];
-  const before = controls();
-  const index = before.indexOf(document.activeElement);
-  const { scrollTop } = container;
-  container.replaceChildren(...children.flat().filter(Boolean));
-  container.scrollTop = scrollTop;
-  const after = controls();
-  if (index >= 0 && after.length === before.length) after[index].focus({ preventScroll: true });
 }
 
 let toastTimer;
@@ -182,10 +172,14 @@ function travel(from, to) {
   render();
 }
 
+let designVersion = 0;
+
 function replaceDesign(next, message) {
+  designVersion += 1;
   remember(snapshot());
   state.design = model.normalize(next);
   state.selected = null;
+  state.connecting = null;
   state.lastField = null;
   state.double = null;
   state.ratings = {};
@@ -239,7 +233,7 @@ async function shareLink(design = snapshot()) {
   let binary = "";
   for (const byte of packed) binary += String.fromCharCode(byte);
   const code = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  return `${window.location.origin}${window.location.pathname}#design=${code}`;
+  return `${window.location.origin}${window.location.pathname}?level=${state.level}#design=${code}`;
 }
 
 async function readLink(hash) {
@@ -338,10 +332,12 @@ function renderBoard() {
 
   const arrow = s("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 12, markerHeight: 12, markerUnits: "userSpaceOnUse", orient: "auto" },
     s("path", { d: "M0 0 10 5 0 10z", class: "arrow" }));
+  const undrawn = [];
   const wires = state.design.graph.edges.flatMap((edge) => {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
-    if (!from || !to || state.hidden.has(modeFor(edge, byId))) return [];
+    if (!from || !to) { undrawn.push(edge); return []; }
+    if (state.hidden.has(modeFor(edge, byId))) return [];
     const live = run.last?.edge === edge.id;
     const look = `wire wire-${modeFor(edge, byId)}${run.visited.includes(edge.id) ? " used" : ""}${live ? " live" : ""}${live && (run.last.problem || !run.last.ok) ? " wrong" : ""}`;
     const [a, b] = [at[from.key], at[to.key]];
@@ -396,6 +392,17 @@ function renderBoard() {
   if (!nodes.length) {
     const hint = s("text", { x: width / 2, y: height / 2, "text-anchor": "middle", class: "board-hint" });
     hint.textContent = "Add a person, a step and a record, then connect them.";
+    board.append(hint);
+  }
+  if (undrawn.length) {
+    const warning = s("text", { x: 24, y: height - 14, class: "board-hint" });
+    warning.textContent = `${undrawn.length} connection${undrawn.length === 1 ? "" : "s"} cannot be drawn: an endpoint is missing.`;
+    board.append(warning);
+  }
+  if (state.connecting) {
+    const from = byId.get(state.connecting);
+    const hint = s("text", { x: 24, y: 24, class: "board-hint" });
+    hint.textContent = `Connecting from ${from ? labelOf(from) : state.connecting}. Tab to another box and press Enter. Escape cancels.`;
     board.append(hint);
   }
   if (focused) board.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
@@ -514,7 +521,22 @@ function setUpBoard() {
   board.addEventListener("keydown", (event) => {
     const key = event.target.closest?.("[data-key]")?.dataset.key;
     if (!key) return;
-    if (event.key === "Enter" || event.key === " ") {
+    const from = state.connecting;
+    if (from && event.key === "Escape") {
+      event.preventDefault();
+      state.connecting = null;
+      renderBoard();
+    } else if (from && key !== from && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      state.connecting = null;
+      join(from, key, "uses");
+    } else if (from) {
+      // Leave Tab and other navigation keys to the browser.
+    } else if ((event.key === "c" || event.key === "C") && state.level !== "simple") {
+      event.preventDefault();
+      state.connecting = key;
+      renderBoard();
+    } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       select(key);
     } else if (state.level !== "simple" && (event.key === "Delete" || event.key === "Backspace")) {
@@ -1373,6 +1395,7 @@ function render() {
 
 function setLevel(level) {
   state.level = level;
+  if (level === "simple") state.connecting = null;
   saved.set(LEVEL_KEY, level);
   const url = new URL(window.location.href);
   url.searchParams.delete("level");
@@ -1499,17 +1522,26 @@ async function start() {
   recheck();
   render();
 
+  let linkRequest = 0;
   const openLink = async () => {
+    const request = ++linkRequest;
+    const version = designVersion;
     if (!window.location.hash.startsWith("#design=")) return;
     const { hash, pathname, search } = window.location;
     const end = hash.includes("&") ? hash.indexOf("&") : hash.length;
     window.history.replaceState(null, "", pathname + search);
+    $("story").textContent = "Opening the design in this link…";
+    $("story").className = "story";
     try {
       // The saved draft is left alone until this design is edited.
       const design = await readLink(hash.slice(0, end));
+      if (request !== linkRequest || version !== designVersion) return;
       replaceDesign(design, "Opened the design in this link.");
       if (end < hash.length) await appView.open(hash.slice(end + 1));
     } catch (error) {
+      if (request !== linkRequest) return;
+      $("story").textContent = `That link could not be opened. ${error.message}`;
+      $("story").className = "story stuck";
       toast(`That link could not be opened. ${error.message}`);
     }
   };
