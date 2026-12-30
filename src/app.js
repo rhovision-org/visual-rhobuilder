@@ -37,6 +37,8 @@ const saved = {
   },
 };
 
+const TAB_NAMES = ["run", "check", "tests", "code"];
+const startTab = new URLSearchParams(window.location.search).get("tab");
 const state = {
   level: chooseLevel(new URLSearchParams(window.location.search).get("level"), saved.get(LEVEL_KEY)),
   design: model.emptyDesign(),
@@ -46,7 +48,7 @@ const state = {
   report: null,
   selected: null,
   connecting: null, // the box a keyboard connection starts from
-  tab: "run",
+  tab: TAB_NAMES.includes(startTab) ? startTab : "run",
   file: null,
   run: null,
   order: "together",
@@ -173,6 +175,7 @@ function travel(from, to) {
 }
 
 let designVersion = 0;
+let selectionVersion = 0;
 
 function replaceDesign(next, message) {
   designVersion += 1;
@@ -207,13 +210,20 @@ function readDesign(text) {
   return parsed;
 }
 
+let fileRequest = 0;
+
 async function openFile(file) {
   if (!file) return;
+  const request = ++fileRequest;
+  const version = designVersion;
+  const selection = selectionVersion;
   try {
-    replaceDesign(readDesign(await file.text()), `Opened ${file.name}.`);
+    const text = await file.text();
+    if (request !== fileRequest || version !== designVersion || selection !== selectionVersion) return;
+    replaceDesign(readDesign(text), `Opened ${file.name}.`);
     store();
   } catch (error) {
-    toast(error.message);
+    if (request === fileRequest && version === designVersion && selection === selectionVersion) toast(error.message);
   }
 }
 
@@ -233,7 +243,12 @@ async function shareLink(design = snapshot()) {
   let binary = "";
   for (const byte of packed) binary += String.fromCharCode(byte);
   const code = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  return `${window.location.origin}${window.location.pathname}?level=${state.level}#design=${code}`;
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("level", state.level);
+  url.searchParams.set("tab", state.tab);
+  url.hash = `design=${code}`;
+  return url.href;
 }
 
 async function readLink(hash) {
@@ -380,7 +395,7 @@ function renderBoard() {
     const box = s("g", {
       class: `box ${look}${now}${state.selected === node.key ? " selected" : ""}${troubled.has(node.key) ? " trouble" : ""}`,
       tabindex: 0, role: "button", "data-key": node.key,
-      "aria-label": `${title}, ${subtitle(node)}${troubled.has(node.key) ? ", needs attention" : ""}`,
+      "aria-label": `${title}, ${subtitle(node)}${troubled.has(node.key) ? ", needs attention" : ""}${state.level !== "simple" ? ". Arrow keys move this box; press C to connect it." : ""}`,
     },
     node.item.kind === "decide" ? s("polygon", { points: decideShape(x, y) }) : s("rect", { x: x - NODE.w / 2, y: y - NODE.h / 2, width: NODE.w, height: NODE.h, rx: { actor: 29, join: 29, check: 4, effect: 4, process: 4 }[node.item.kind ?? node.type] ?? 13 }), name, note,
     isRecord(node) && model.raceGuard(state.design, node.id) ? guardMark(x, y) : "",
@@ -450,6 +465,7 @@ function boardPoint(event) {
 
 function select(key) {
   if (state.level === "simple") return toast(describe(key));
+  selectionVersion += 1;
   state.selected = key;
   renderBoard();
   renderInspector();
@@ -532,6 +548,10 @@ function setUpBoard() {
       join(from, key, "uses");
     } else if (from) {
       // Leave Tab and other navigation keys to the browser.
+    } else if (state.level !== "simple" && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      const step = event.shiftKey ? 30 : 10;
+      movePart(key, { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key]);
     } else if ((event.key === "c" || event.key === "C") && state.level !== "simple") {
       event.preventDefault();
       state.connecting = key;
@@ -543,6 +563,19 @@ function setUpBoard() {
       event.preventDefault();
       removePart(key);
     }
+  });
+}
+
+function movePart(key, [dx, dy]) {
+  edit((design) => {
+    const at = model.positionsOf(design, state.registry)[key];
+    if (!at) return;
+    design.studio ??= {};
+    design.studio.layout ??= {};
+    design.studio.layout[key] = {
+      x: Math.round(Math.max(NODE.w / 2 + 6, at.x + dx)),
+      y: Math.round(Math.max(NODE.h / 2 + 6, at.y + dy)),
+    };
   });
 }
 
@@ -1526,6 +1559,7 @@ async function start() {
   const openLink = async () => {
     const request = ++linkRequest;
     const version = designVersion;
+    const selection = selectionVersion;
     if (!window.location.hash.startsWith("#design=")) return;
     const { hash, pathname, search } = window.location;
     const end = hash.includes("&") ? hash.indexOf("&") : hash.length;
@@ -1535,7 +1569,10 @@ async function start() {
     try {
       // The saved draft is left alone until this design is edited.
       const design = await readLink(hash.slice(0, end));
-      if (request !== linkRequest || version !== designVersion) return;
+      if (request !== linkRequest || version !== designVersion || selection !== selectionVersion) {
+        renderRun();
+        return;
+      }
       replaceDesign(design, "Opened the design in this link.");
       if (end < hash.length) await appView.open(hash.slice(end + 1));
     } catch (error) {

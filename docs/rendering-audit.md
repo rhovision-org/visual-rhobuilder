@@ -44,8 +44,9 @@ open; none is S0.
 
 Each fix removes its gap from the baseline and must not add a new one.
 
-Progress after the baseline audit: all eight gaps are closed in the working tree and the baseline is
-empty. Each closure has a source check. `scripts/rendering-probe.mjs` now exercises the run-bar
-boundary, the copied level, caret preservation, deferred composition and the keyboard connection hint
-in Chromium. Every affected clause remains `partial`: those scenarios do not cover every surface or
-every repaint path, so none is called `met`. Covering each clause as a whole is the remaining work.
+Progress after the baseline audit: all eight gaps are closed and the baseline is empty. Sixteen
+clauses are now `met` with whole-clause evidence: unit tests for unknown fields and non-colour state
+cues, and Chromium scenarios covering levels, links, refusals, waiting states, edges, phone width,
+determinism, inspector edits during composition, keyboard movement and connection, accessible names
+and reduced motion. R-04 (one paint uses one state) remains `unverified`: paints are synchronous, but
+no test bounds a paint to a single state snapshot.

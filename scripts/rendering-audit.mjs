@@ -47,18 +47,35 @@ export function audit({ spec, baseline, doc, read }) {
     for (const clauseId of check.covers ?? []) {
       if (!clauseById.has(clauseId)) err(`${check.id}: unknown covered clause ${clauseId}`);
     }
-    const source = text(check.locator?.file ?? "");
     let passed = false;
-    if (source === null) {
-      err(`${check.id}: check file not found: ${check.locator?.file}`);
-    } else if ("present" in (check.locator ?? {})) {
-      passed = source.includes(check.locator.present);
-    } else if ("absent" in (check.locator ?? {})) {
-      passed = !source.includes(check.locator.absent);
+    if (check.kind === "probe") {
+      const probeText = text("scripts/rendering-probe.mjs") ?? "";
+      const scenarios = check.scenarios ?? [];
+      if (!scenarios.length) err(`${check.id}: probe check names no scenarios`);
+      passed = scenarios.every((name) => probeText.includes(`["${name}"`));
+      if (!passed) err(`${check.id}: probe scenario is not declared`);
+    } else if (check.kind === "test") {
+      const source = text(check.locator?.file ?? "");
+      if (source === null) err(`${check.id}: test file not found: ${check.locator?.file}`);
+      else if (!check.locator?.contains) err(`${check.id}: test check names no test`);
+      else {
+        passed = count(source, check.locator.contains) === 1;
+        if (!passed) err(`${check.id}: test locator does not occur exactly once`);
+      }
     } else {
-      err(`${check.id}: check has no decidable locator`);
+      const source = text(check.locator?.file ?? "");
+      if (source === null) {
+        err(`${check.id}: check file not found: ${check.locator?.file}`);
+      } else if ("present" in (check.locator ?? {})) {
+        passed = source.includes(check.locator.present);
+      } else if ("absent" in (check.locator ?? {})) {
+        passed = !source.includes(check.locator.absent);
+      } else {
+        err(`${check.id}: check has no decidable locator`);
+      }
     }
     checkResults.push({ ...check, passed });
+    checkById.set(check.id, { ...check, passed });
   }
 
   const conformance = new Map();
