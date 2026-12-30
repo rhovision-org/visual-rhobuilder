@@ -1,8 +1,8 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "18184fe7c436fb2f7e8cb74485fbe467d5b3e9e2",
-  "builtAt": "2026-12-26T11:07:27.281Z",
+  "commit": "2bf63316090bf63bbd74bb83df620a1b0658dda7",
+  "builtAt": "2026-12-30T10:48:13.150Z",
   "entry": "index.html",
   "files": [
     {
@@ -107,8 +107,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 10221,
-      "sha256": "0419f624e7793e73e98da988bcb964d27990415e45c191dd57da819a4db18776"
+      "bytes": 10320,
+      "sha256": "998fc4420f6001df1c799a0aa820e270545039c2107cdee46a74240a52ae4a3e"
     },
     {
       "path": "logic-form.css",
@@ -147,13 +147,13 @@
     },
     {
       "path": "src/app-view.js",
-      "bytes": 22737,
-      "sha256": "efd754286096b85a46821a0f546a930e2c63dd9f39f4dfd7e1a686167b192e68"
+      "bytes": 22542,
+      "sha256": "a10c6da87eef790a27fb82e05d371e81da3147f47925c83e12730dcb595744db"
     },
     {
       "path": "src/app.js",
-      "bytes": 71307,
-      "sha256": "0af3b7a78f290d18d34a71825b58610661c7a90df65636d7f16209250d8d8cad"
+      "bytes": 72668,
+      "sha256": "f92b2394415b503ba0460054f7d6b5ae1116e55c870ea37a304e333a3f6592f3"
     },
     {
       "path": "src/cooperation-app.js",
@@ -214,6 +214,11 @@
       "path": "src/process.js",
       "bytes": 23469,
       "sha256": "196b3fdfa856a8b57fecaccf7d7b4bcc4161e6057fb06ee96c4426f65a59ef75"
+    },
+    {
+      "path": "src/redraw.js",
+      "bytes": 2697,
+      "sha256": "f9b27a3f1cf9125c290317d7d80b7124e2400438b0bf9ff0d0776814c282f7ba"
     },
     {
       "path": "src/runner.js",
