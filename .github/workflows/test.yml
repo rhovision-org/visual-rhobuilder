@@ -35,6 +35,16 @@ jobs:
           node --check src/trust-view.js
           node --check scripts/upstream.mjs
 
+  rendering-conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the rendering specification against its evidence
+        run: npm run rendering:audit
+
   rendering-probe:
     # Real focus and composition need a browser. This job uses the Chrome the
     # hosted runner already has; no browser package is added to the project.
