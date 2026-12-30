@@ -39,6 +39,7 @@ jobs:
     # Real focus and composition need a browser. This job uses the Chrome the
     # hosted runner already has; no browser package is added to the project.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

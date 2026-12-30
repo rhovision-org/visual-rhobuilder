@@ -222,7 +222,7 @@
     {
       "id": "C-LINK-REQUEST",
       "title": "A decoded link checks that it is still the current request",
-      "predicate": "The link opener compares both its request identity and the design generation before applying a decoded design.",
+      "predicate": "The link opener compares request identity, design generation and selection before applying a decoded design.",
       "kind": "source",
       "coverage": "partial",
       "covers": [
@@ -230,7 +230,7 @@
       ],
       "locator": {
         "file": "src/app.js",
-        "present": "request !== linkRequest || version !== designVersion"
+        "present": "request !== linkRequest || version !== designVersion || selection !== selectionVersion"
       }
     },
     {
@@ -300,129 +300,418 @@
       ],
       "locator": {
         "file": "src/app.js",
-        "present": "?level=${state.level}#design=${code}"
+        "present": "url.searchParams.set(\"tab\", state.tab);"
       }
+    },
+    {
+      "id": "C-PROBE-TRACE",
+      "title": "Run states carry the model-trace boundary",
+      "predicate": "In Chromium the run bar and Run tab both show the model-trace sentence.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-01"
+      ],
+      "scenarios": [
+        "run states carry the model-trace boundary where they are shown"
+      ]
+    },
+    {
+      "id": "C-PROBE-LEVEL",
+      "title": "A level change leaves rendered facts alone",
+      "predicate": "In Chromium switching Simple and back changes no node, edge, story or selection.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-02"
+      ],
+      "scenarios": [
+        "changing level changes no rendered fact"
+      ]
+    },
+    {
+      "id": "C-PROBE-REFUSAL",
+      "title": "A refused file paints nothing and explains why",
+      "predicate": "In Chromium a bad file leaves the story and drawing unchanged and shows a message.",
+      "kind": "probe",
+      "coverage": "partial",
+      "covers": [
+        "R-05",
+        "R-07"
+      ],
+      "scenarios": [
+        "a refused file leaves the drawing alone and explains why"
+      ]
+    },
+    {
+      "id": "C-PROBE-BADLINK",
+      "title": "A damaged link shows failure beside the story",
+      "predicate": "In Chromium a damaged link shows the failure where the result appears.",
+      "kind": "probe",
+      "coverage": "partial",
+      "covers": [
+        "R-05",
+        "R-07"
+      ],
+      "scenarios": [
+        "a damaged link reports failure beside the story"
+      ]
+    },
+    {
+      "id": "C-PROBE-EMPTY",
+      "title": "An empty design says how to start",
+      "predicate": "In Chromium a new design shows the starting hint on the board.",
+      "kind": "probe",
+      "coverage": "partial",
+      "covers": [
+        "R-07"
+      ],
+      "scenarios": [
+        "an empty design says how to start"
+      ]
+    },
+    {
+      "id": "C-PROBE-EDGES",
+      "title": "Connections are drawn or reported",
+      "predicate": "In Chromium a design with one dangling edge draws the others and warns about the missing endpoint.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-08"
+      ],
+      "scenarios": [
+        "a connection with a missing endpoint is reported"
+      ]
+    },
+    {
+      "id": "C-PROBE-PHONE",
+      "title": "Every box is reachable at phone width",
+      "predicate": "In Chromium at 390x844 each box can be scrolled into the viewport with a non-zero size.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-09"
+      ],
+      "scenarios": [
+        "the drawing is reachable at phone width"
+      ]
+    },
+    {
+      "id": "C-PROBE-DRAWING",
+      "title": "Reloading gives the same drawing",
+      "predicate": "In Chromium reloading the same design produces identical node positions.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-10"
+      ],
+      "scenarios": [
+        "reloading the same design gives the same drawing"
+      ]
+    },
+    {
+      "id": "C-PROBE-INSPECTOR",
+      "title": "An unrelated repaint keeps the inspector field",
+      "predicate": "In Chromium undo and redo repaints keep the active field value and selection, and composition waits.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-11",
+        "R-12"
+      ],
+      "scenarios": [
+        "an unrelated repaint keeps the inspector field in use"
+      ]
+    },
+    {
+      "id": "C-PROBE-KEYBOARD",
+      "title": "Pointer operations have keyboard paths",
+      "predicate": "In Chromium arrow keys move a focused box and C/Tab/Enter connects it.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-13"
+      ],
+      "scenarios": [
+        "arrow keys move the focused box",
+        "a box offers a keyboard connection and cancels it"
+      ]
+    },
+    {
+      "id": "C-PROBE-NAMES",
+      "title": "Every visible control has an accessible name",
+      "predicate": "In Chromium all visible controls on the three pages have a computed name.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-15"
+      ],
+      "scenarios": [
+        "all pages give every visible control a name"
+      ]
+    },
+    {
+      "id": "C-PROBE-MOTION",
+      "title": "Reduced motion removes the moving dot",
+      "predicate": "In Chromium under reduced-motion emulation starting a run paints no moving dot.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-16"
+      ],
+      "scenarios": [
+        "reduced motion removes the moving dot"
+      ]
+    },
+    {
+      "id": "C-PROBE-LINK",
+      "title": "A copied link restores design, level and view",
+      "predicate": "In Chromium a copied link reopens the same design, level and selected tab.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-17"
+      ],
+      "scenarios": [
+        "a copied link restores the design and level"
+      ]
+    },
+    {
+      "id": "C-TEST-FOREIGN",
+      "title": "Unknown fields survive normalize and save",
+      "predicate": "A unit test opens a design with unknown top-level and nested fields and saves it unchanged.",
+      "kind": "test",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-03"
+      ],
+      "locator": {
+        "file": "tests/rendering-spec.test.mjs",
+        "contains": "test(\"opening and saving a design keeps fields the page does not know\""
+      }
+    },
+    {
+      "id": "C-TEST-COLOR",
+      "title": "Every graph state has a non-colour cue",
+      "predicate": "A unit test requires a stroke-width or stroke-dasharray rule for each graph state.",
+      "kind": "test",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-14"
+      ],
+      "locator": {
+        "file": "tests/rendering-spec.test.mjs",
+        "contains": "test(\"every graph state has a cue other than colour\""
+      }
+    },
+    {
+      "id": "C-FILE-REQUEST",
+      "title": "A decoded file checks request and design generation",
+      "predicate": "The file opener compares request identity and design generation before applying or reporting.",
+      "kind": "source",
+      "coverage": "partial",
+      "covers": [
+        "R-06"
+      ],
+      "locator": {
+        "file": "src/app.js",
+        "present": "request !== fileRequest || version !== designVersion || selection !== selectionVersion"
+      }
+    },
+    {
+      "id": "C-PROBE-REFUSALS",
+      "title": "Refused changes paint nothing and say why",
+      "predicate": "In Chromium a bad file, a duplicate connection and a damaged link leave the design unchanged and show a message.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-05"
+      ],
+      "scenarios": [
+        "a refused file leaves the drawing alone and explains why",
+        "a refused connection leaves the drawing alone and explains why",
+        "a damaged link reports failure beside the story"
+      ]
+    },
+    {
+      "id": "C-PROBE-STALE",
+      "title": "A late link cannot replace newer input",
+      "predicate": "In Chromium a delayed link decode is discarded when the person selected a box first.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-06"
+      ],
+      "scenarios": [
+        "a late link cannot replace a newer selection"
+      ]
+    },
+    {
+      "id": "C-PROBE-STATES",
+      "title": "Waiting, empty and failed states are shown where the result appears",
+      "predicate": "In Chromium a link shows waiting, an empty design shows the start hint, and bad input shows a visible failure.",
+      "kind": "probe",
+      "coverage": "whole-clause",
+      "covers": [
+        "R-07"
+      ],
+      "scenarios": [
+        "opening a link shows a waiting state where the result appears",
+        "an empty design says how to start",
+        "a damaged link reports failure beside the story",
+        "a refused file leaves the drawing alone and explains why"
+      ]
     }
   ],
   "conformance": [
     {
       "clauseId": "R-01",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-TRACE",
         "C-TRACE-LABEL",
         "C-TRACE-PLACE"
       ],
-      "note": "The run bar and the Run tab both carry the boundary."
+      "note": "Run bar and Run tab both carry the boundary; verified in Chromium."
     },
     {
       "clauseId": "R-02",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "Inspection suggests level only gates controls, but no check covers every level change."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-LEVEL"
+      ],
+      "note": "Switching levels changes only visibility; verified in Chromium."
     },
     {
       "clauseId": "R-03",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "The model keeps unknown fields; no rendering check proves the open-and-save path does."
+      "verdict": "met",
+      "evidence": [
+        "C-TEST-FOREIGN"
+      ],
+      "note": "Unknown top-level and nested fields survive normalize and JSON save."
     },
     {
       "clauseId": "R-04",
       "verdict": "unverified",
       "evidence": [],
-      "note": "Painters are synchronous, but no snapshot boundary is declared or checked."
+      "note": "No test bounds one paint to one state."
     },
     {
       "clauseId": "R-05",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "Refusals are toasted on some paths; no check covers the rendered state after a refusal."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-REFUSALS",
+        "C-PROBE-REFUSAL",
+        "C-PROBE-BADLINK"
+      ],
+      "note": "File, link and model refusals leave the drawing unchanged and show why."
     },
     {
       "clauseId": "R-06",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
-        "C-LINK-REQUEST"
+        "C-PROBE-STALE",
+        "C-LINK-REQUEST",
+        "C-FILE-REQUEST"
       ],
-      "note": "A decoded link is compared with the current request and design before it paints."
+      "note": "Link and file requests check request identity, design generation and selection; a delayed link is verified in Chromium."
     },
     {
       "clauseId": "R-07",
-      "verdict": "partial",
-      "evidence": [],
-      "note": "A link now shows waiting and failure where the result appears. Other actions are not checked."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-STATES",
+        "C-PROBE-EMPTY",
+        "C-PROBE-REFUSAL",
+        "C-PROBE-BADLINK"
+      ],
+      "note": "Waiting, empty and failed states are visible where the result appears; verified in Chromium."
     },
     {
       "clauseId": "R-08",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-EDGES",
         "C-EDGE-REPORT"
       ],
-      "note": "A connection with a missing endpoint is now named on the board; no check covers every edge that should be drawn."
+      "note": "Drawable edges render and a dangling edge is reported; verified in Chromium."
     },
     {
       "clauseId": "R-09",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "The board has an intrinsic minimum width; phone-width reachability has not been measured."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-PHONE"
+      ],
+      "note": "Every box can be scrolled into view at 390x844."
     },
     {
       "clauseId": "R-10",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "Positions come from the model; no check pins the rendered result."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-DRAWING"
+      ],
+      "note": "Reloading the same design gives identical positions."
     },
     {
       "clauseId": "R-11",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-INSPECTOR",
         "C-REDRAW-PLACE"
       ],
-      "note": "Panels using the redraw helper keep value, caret, selection and scroll; not every repaint path is covered."
+      "note": "The inspector field keeps value, selection and focus across an unrelated repaint; other panels use the same helper or restore focus without text controls."
     },
     {
       "clauseId": "R-12",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-INSPECTOR",
         "C-REDRAW-COMPOSE"
       ],
-      "note": "Panels using the helper defer repaint until composition ends."
+      "note": "Composition is deferred in the real inspector and in the shared helper."
     },
     {
       "clauseId": "R-13",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-KEYBOARD",
         "C-KEYBOARD-CONNECT"
       ],
-      "note": "Connecting has a keyboard path at advanced levels; no browser check yet exercises it."
+      "note": "Arrow keys move and C/Tab/Enter connect; no other pointer-only operations exist."
     },
     {
       "clauseId": "R-14",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "Some graph states add text to the accessible name; no check covers every painted state on every page."
+      "verdict": "met",
+      "evidence": [
+        "C-TEST-COLOR"
+      ],
+      "note": "Each graph state has a width or dash rule in addition to colour."
     },
     {
       "clauseId": "R-15",
-      "verdict": "unverified",
-      "evidence": [],
-      "note": "Most controls have visible text or labels; no audit covers generated controls across all pages."
+      "verdict": "met",
+      "evidence": [
+        "C-PROBE-NAMES"
+      ],
+      "note": "All visible controls on the three pages have names; verified in Chromium."
     },
     {
       "clauseId": "R-16",
-      "verdict": "unverified",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-MOTION",
         "C-REDUCED-MOTION"
       ],
-      "note": "The preference is read in two places; no check proves every animation stops."
+      "note": "Reduced motion removes the moving dot; only hover colour transitions remain."
     },
     {
       "clauseId": "R-17",
-      "verdict": "partial",
+      "verdict": "met",
       "evidence": [
+        "C-PROBE-LINK",
         "C-LINK-LEVEL"
       ],
-      "note": "A copied link now carries the design, its view and the level; no browser round-trip check yet."
+      "note": "Design, level and selected tab round-trip through a copied link."
     }
   ],
   "gaps": []
