@@ -447,11 +447,12 @@ async function main() {
       }
     }
   } finally {
-    child.kill();
+    child.kill("SIGKILL");
     server.close();
+    server.closeAllConnections?.();
     rmSync(profile, { recursive: true, force: true });
   }
-  process.exitCode = failed ? 1 : 0;
+  process.exit(failed ? 1 : 0);
 }
 
-main().catch((error) => { console.error(`rendering probe: ${error.message}`); process.exitCode = 1; });
+main().catch((error) => { console.error(`rendering probe: ${error.message}`); process.exit(1); });
