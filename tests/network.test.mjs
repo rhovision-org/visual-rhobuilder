@@ -263,8 +263,8 @@ test("the node's values become plain ones", () => {
   assert.deepEqual(plainExpr({ ExprMap: { data: { a: { ExprTuple: { data: [{ ExprBool: { data: true } }, text("x")] } }, b: { ExprSet: { data: [] } } } } }), { a: [true, "x"], b: [] });
 });
 
-test("preview workflow requires an explicitly ready organization PR", () => {
+test("preview workflow publishes only a ready organization PR, and always cleans up on close", () => {
   const workflow=read(".github/workflows/pr-preview.yml").toString();
-  assert.match(workflow,/types: \[opened, synchronize, reopened, closed\]/);
-  assert.match(workflow,/if: github\.event\.pull_request\.head\.repo\.full_name == github\.repository && toJSON\(github\.event\.pull_request\.draft\) == 'false'/);
+  assert.match(workflow,/types: \[opened, synchronize, reopened, ready_for_review, closed\]/);
+  assert.match(workflow,/if: github\.event\.pull_request\.head\.repo\.full_name == github\.repository && \(github\.event\.action == 'closed' \|\| toJSON\(github\.event\.pull_request\.draft\) == 'false'\)$/m);
 });

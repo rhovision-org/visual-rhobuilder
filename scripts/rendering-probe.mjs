@@ -87,7 +87,9 @@ async function launch(chrome) {
   const child = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   const active = join(profile, "DevToolsActivePort");
-  for (let i = 0; i < 200; i++) {
+  // A busy hosted runner has taken 16 s to start Chrome at all, so allow a minute.
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
     let port = "";
     try { port = readFileSync(active, "utf8").split("\n")[0].trim(); } catch { /* not written yet */ }
     port ||= stderr.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/)?.[1] ?? "";
