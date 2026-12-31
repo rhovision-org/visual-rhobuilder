@@ -93,6 +93,8 @@ from different computers.
 
 Every browser makes its own key for this and keeps it in its own storage. Only signatures leave the browser, and each is
 valid on this one chain only. The key is for test money: clearing the browser's data loses it, and with it the person's parts.
+Before funding or signing, the client checks the reviewed Testnet network, shard and genesis against fresh status, topology and block-zero observations. A reset or contradictory observation stops writes rather than trusting a replacement chain. Results are accepted only after the exact deploy is reported in a finalized, non-rejected block by the node. This is node-reported inclusion, not an independent consensus proof. An uncertain deploy keeps its ID for inspection and is not automatically resubmitted.
+
 Everything in an app can be read by anybody. An app on the network cannot be changed or taken back, a part once given cannot be
 taken away, and the testnet can be wiped at any time. A changed drawing is a new app. The link's drawing is not checked against
 the contract, so open links only from people you trust. There is no mainnet and no real money here.

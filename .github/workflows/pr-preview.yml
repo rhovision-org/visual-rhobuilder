@@ -1,11 +1,12 @@
 name: pr-preview
 
-# Every PR from this repository gets a live preview of the built site at
+# A ready-for-review PR from this repository gets a live preview of the built site at
 #   https://visual.rholo.org/pr-<number>/ (the Pages site's custom domain; falls
 #   back to https://<owner>.github.io/<repo>/pr-<number>/ when there is none)
 # refreshed on each push and removed when the PR closes, so a reviewer can try
 # the interface in a browser with nothing installed. A comment on the PR carries
-# the link. PRs from forks are skipped: their token cannot publish.
+# the link. Drafts are skipped, including close, so opening a draft cannot
+# publish a preview. PRs from forks are skipped: their token cannot publish.
 
 on:
   pull_request:
@@ -21,7 +22,7 @@ concurrency:
 
 jobs:
   preview:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && toJSON(github.event.pull_request.draft) == 'false'
     runs-on: ubuntu-latest
     env:
       PR: ${{ github.event.pull_request.number }}
