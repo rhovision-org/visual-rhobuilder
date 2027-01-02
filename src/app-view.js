@@ -17,6 +17,7 @@ import { isAddress, isApp, openApp, putApp } from "./app-net.js";
 import { startApp } from "./app-run.js";
 import { ASK_TYPES } from "./logic.js";
 import { TESTNET, connect, newSecret } from "./network.js";
+import { costsOf } from "./money.js";
 import { labelOf, mapOf } from "./process.js";
 
 const PACE = 650;
@@ -31,6 +32,7 @@ export function createAppView(section, h, page) {
   let busy = false;
   let cases = [];
   let memory = [];
+  let purses = null; // what everybody has, when the app runs in this page and moves money
   let shown = 0; // the case whose path is on the drawing
   let map = null;
   let line = ""; // the last thing said
@@ -63,9 +65,10 @@ export function createAppView(section, h, page) {
   // One full stop, unless the last name already ends the sentence.
   const sentence = (...step) => words(...step).replace(/([?!…])\.$/, "$1");
 
-  function words(item, [id, ok, why], edge = edges().get(id)) {
+  function words(item, [id, ok, why, amount], edge = edges().get(id)) {
     if (why === "acts") return `${personName(item.who[id] ?? id, id)} has answered.`;
-    if (!edge) return id;
+    if (amount !== undefined) return `${title(id)}: ${{ holds: `the app now holds ${amount}`, pays: `${amount} is paid to ${title(map.nodes.get(id)?.item.to)}`, "gives back": `${amount} is given back` }[why] ?? why}.`;
+    if (!edge) return ok ? id : `${title(id)}: ${why}.`;
     const to = title(edge.to);
     const verb = edge.verb && edge.verb !== "uses" ? `“${edge.verb}”` : "";
     if (edge.kind === "undo") return ok ? `Undone: ${verb || "what was done"} (${to}).` : `Could not undo ${verb} (${to}): ${why}.`;
@@ -76,7 +79,7 @@ export function createAppView(section, h, page) {
   }
 
   const light = (item, upTo = item.log.length) => {
-    const steps = item.log.slice(0, upTo).filter(([, , why]) => why !== "acts");
+    const steps = item.log.slice(0, upTo).filter(([id]) => edges().has(id));
     const [id, ok] = steps.at(-1) ?? [];
     const edge = edges().get(id);
     page.show({ text: line, bad, visited: steps.map(([edgeId]) => edgeId), last: edge ? { edge: id, to: edge.to, ok, name: app.me ? "app" : item.who[item.log[0]?.[0]] ?? "" } : null });
@@ -92,6 +95,8 @@ export function createAppView(section, h, page) {
     if (!fresh) throw new Error(`The app is not on the ${app.chain.net.name}. Perhaps it is still on its way: try the link again in a minute.`);
     cases = fresh.cases;
     memory = fresh.holds;
+    purses = await app.money?.() ?? null;
+    if (mine !== turn) return;
     // Without a number: the case where somebody else did something.
     number ??= cases.findLast((item) => item.log.length !== known.get(item.number))?.number;
     const before = known.get(number) ?? 0;
@@ -220,7 +225,7 @@ export function createAppView(section, h, page) {
       h("ul", {},
         h("li", {}, `People can then use this app together, each from their own computer. It goes to the ${TESTNET.name} (${new URL(TESTNET.url).host}), and it cannot be taken back or changed there.`),
         h("li", {}, "Anybody can read everything that is written in it. Do not use real names, secrets or anything private."),
-        h("li", {}, "It is paid with free test money, which is worth nothing. This browser makes its own test key for that and keeps it. You need no wallet."),
+        h("li", {}, "Fees, and money the app moves, are free test money, which is worth nothing. This browser makes its own test key for that and keeps it. You need no wallet."),
         h("li", {}, "The testnet is for trying things out. It can be wiped at any time, and nobody has reviewed this app.")),
       h("div", { className: "add-row" },
         button("Put it there", () => { asking = false; onNetwork(); }, { className: "button primary" }),
@@ -288,6 +293,7 @@ export function createAppView(section, h, page) {
     bad = false;
     cases = [];
     memory = [];
+    purses = null;
     shown = 0;
     line = "";
   }
@@ -315,7 +321,15 @@ export function createAppView(section, h, page) {
       const inputs = Object.fromEntries(asks.map((ask) => [ask.name, read[ask.type]?.(typed[keyOf(ask)]) ?? typed[keyOf(ask)]]));
       doing(() => send(inputs), number || undefined);
     } }, h("p", {}, heading), asks.map((ask) => question(ask, keyOf(ask))),
+    costsOf(map, person.actor).map((cost) => h("small", { className: "cost" }, costText(cost, asks, number))),
     h("button", { type: "submit", className: "button small primary", disabled: busy }, number ? "Answer" : "Begin"));
+  }
+
+  // Said before somebody answers: what it can cost them.
+  function costText({ box, ask, fixed }, asks, number) {
+    const set = cases.find((item) => item.number === number)?.data[ask];
+    const much = ask === undefined ? fixed : asks.some(({ name }) => name === ask) ? `what you enter as “${ask}”` : set ?? `“${ask}”`;
+    return `If it comes to “${title(box)}”, you pay ${much} in ${app.me ? "test" : "play"} money. The app holds it until it is paid out or given back.`;
   }
 
   function personCard(person) {
@@ -330,6 +344,7 @@ export function createAppView(section, h, page) {
     const begins = app.starts.includes(role);
     return h("div", { className: "person-card" },
       h("h3", {}, personName(person.name, role)),
+      purses && h("p", { className: "purse" }, `Has ${purses[person.name]} in play money`),
       mine.map((item) => task(person, item.number, what(item), (inputs) => app.act({ person: person.name, role, number: item.number, inputs }))),
       begins && !mine.length && task(person, 0, "Start something new", (inputs) => app.start({ person: person.name, role, inputs })),
       !begins && !mine.length && h("p", { className: "muted" }, "Nothing to do now."),
@@ -349,6 +364,7 @@ export function createAppView(section, h, page) {
     return h("li", { className: `case${item.number === shown ? " shown" : ""}` },
       h("button", { type: "button", className: "text-button", onclick: () => { shown = item.number; line = sentence(item, item.log.at(-1)); bad = !item.log.at(-1)[1]; light(item); render(); } }, `Case ${item.number}: ${state}`),
       facts && h("small", {}, facts),
+      Object.keys(item.held ?? {}).length > 0 && h("small", {}, `The app holds ${Object.values(item.held).map(([who, amount]) => `${amount} from ${personName(who)}`).join(" and ")}.`),
       limits(item).map(({ role, left }) => (left > 0 ? h("small", {}, `${title(role)} has ${left} block${left === 1 ? "" : "s"} left.`)
         : button(`Say that ${title(role)} is too late`, () => doing(() => app.late({ person: app.people[0]?.name, role, number: item.number }), item.number)))),
       item.number === shown && h("ol", { className: "trace" }, item.log.map((step) => h("li", { className: step[1] ? "" : "refused" }, sentence(item, step)))));
@@ -360,7 +376,7 @@ export function createAppView(section, h, page) {
     const head = h("div", { className: "panel-head" },
       h("div", {}, h("h2", {}, app?.me ? "The app on the testnet" : "Try the app"),
         h("p", { className: "panel-note" }, app?.me ? "This is the real app, on a public test network. What you do here others see, and it is paid with test money that is worth nothing."
-          : "The whole drawing runs as one contract, on rholo's own interpreter in this page. That is not a network: nothing is paid, signed or sent, until you put it on the testnet.")),
+          : "The whole drawing runs as one contract, on rholo's own interpreter in this page. That is not a network: money in it is play money, and nothing is paid, signed or sent, until you put it on the testnet.")),
       h("div", { className: "add-row" },
         problems.length === 0 && button(app?.me ? "Try it in this page" : app ? "Start over" : "Start the app", begin, { className: `button${app ? "" : " primary"}` }),
         problems.length === 0 && !app?.me && button("Put it on the testnet", () => { asking = true; render(); section.querySelector(".network-box")?.scrollIntoView({ block: "nearest" }); }, { className: "button" }),

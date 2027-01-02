@@ -67,6 +67,8 @@ approver and the supplier. The drawing lights up along the way each case takes.
 | "goes back and repeats" | Asks an earlier person again, in the same case. Every circle must have a person in it. |
 | "if it takes too long" | After a number of blocks anybody may point out that a person is too late. Nothing on a chain happens by itself. |
 | "to undo it if called off", Call it off | When a case is called off, or something is refused and the drawing does not say what then, what was done is undone, last things first. |
+| Hold money | Takes an amount from whoever acted right before, and keeps it in an account of this one case. |
+| Pay out | Gives everything the case holds to one person who has acted in it. Called off first, everybody gets back what they paid in. |
 | Record | Checked and taken in one step, always. |
 | New part with logic | The same contract as below, called by the process. |
 
@@ -75,8 +77,26 @@ so nobody has to move things along. It is run by rholo's own interpreter in the 
 reviewed the contract. **Play** and **Try every order** still use the model trace, which does not know people's answers and so
 treats every way out of a decision as possible.
 
-Not covered yet: real money, existing rholo blocks (they say yes to everything, and the page says which), private answers
-(everything in a case can be read by anyone), and a process inside a process.
+### Money
+
+Open the example **Safe sale**. The buyer pays, the app holds the money, and the seller gets it when the courier says that the
+thing has arrived. A no, or nobody answering in time, gives it back.
+
+- The money is moved by rholo itself (`rho:rchain:revVault`), not by numbers the app keeps. In the page it is play money, 1000
+  for each person, in the same interpreter. On the testnet it is test money, in the smallest unit.
+- Each case has its own account, opened by a name only the contract has. The case stands still while its money moves, so
+  calling it off can never miss a payment on its way. If money does not move as it should, the whole deploy fails and nothing has happened.
+- Only whoever acts right before **Hold money** can be charged, and their card says what it can cost before they answer.
+- A drawing does not run if it is unclear who pays, or if money could stay in the app for ever. The page also warns when it
+  waits for somebody without a time limit.
+- **Before real money:** a person's deploy hands the contract their deployer id, which rholo accepts as the key to their account.
+  The contract written here uses it for the stated amount only, but somebody else's contract behind a link could take more.
+
+The blocks in the list **Already made for rholo** come from rhobuilder's registry. It lists a testnet address only for r-cash, and
+nothing was there on 2027-01-02. So an app cannot call these blocks. They say yes to everything, and the page says which.
+
+Not covered yet: paying out a part of what is held, other tokens, those blocks, private answers (everything in a case can be
+read by anyone), and a process inside a process.
 
 ### Put it on the testnet
 
@@ -97,11 +117,12 @@ Before funding or signing, the client checks the reviewed Testnet network, shard
 
 Everything in an app can be read by anybody. An app on the network cannot be changed or taken back, a part once given cannot be
 taken away, and the testnet can be wiped at any time. A changed drawing is a new app. The link's drawing is not checked against
-the contract, so open links only from people you trust. There is no mainnet and no real money here.
+the contract, so open links only from people you trust. There is no mainnet and no real money here: only test money.
 
 | File | Part |
 |---|---|
 | `src/app-contract.js` | what is missing from a drawing, and the Rholang it becomes |
+| `src/money.js` | who pays, and whether held money always comes out again |
 | `src/app-run.js` | the running app: begin, act, too late, look |
 | `src/network.js` | the client for a rholo node: signs with rholo's own code, sends, and waits for the answer |
 | `src/app-net.js` | the same app on a network, for one person at a time |
@@ -128,7 +149,7 @@ action, who may do it, what must be true first and what changes. No Rholang is t
 
 **Try every order** does not ask the contracts: there every part says yes.
 
-Not covered yet: calling another part from inside a part, existing rholo blocks, moving money, and reading back a
+Not covered yet: calling another part or moving money from inside a part, and reading back a
 contract edited by hand. Records on the drawing keep rhobuilder's scaffold, which lets anyone change them, so keep
 what matters inside the part.
 

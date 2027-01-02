@@ -172,10 +172,12 @@ export const STEP_KINDS = {
   decide: "Decides which way to go",
   first: "Goes on with whichever comes first",
   stop: "Calls it off and undoes what was done",
+  hold: "Takes money and holds it",
+  pay: "Pays out the money it holds",
 };
 
 export function addStep(design, kind = "effect") {
-  const label = { join: "wait for all", decide: "decide", first: "first to come", stop: "call it off" }[kind] ?? "step";
+  const label = { join: "wait for all", decide: "decide", first: "first to come", stop: "call it off", hold: "hold money", pay: "pay out" }[kind] ?? "step";
   const id = freeId(design, label);
   design.graph.vertices.push({ id, owner: "app", kind });
   return keyOf("vertex", id);
@@ -309,6 +311,7 @@ export function rename(design, key, wanted) {
     }
   }
   if (type === "actor") {
+    for (const vertex of design.graph.vertices) if (vertex.kind === "pay" && vertex.to === old) vertex.to = id;
     for (const logic of Object.values(design.studio.logic ?? {})) if (logic?.setUpBy === old) logic.setUpBy = id;
   }
   const next = keyOf(type, id);

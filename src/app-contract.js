@@ -10,9 +10,12 @@
 //   - A person is a stop. Their work waits in the case until the right person
 //     acts, or until somebody points out that it is too late.
 //   - Records are kept by the app, which always checks and takes in one step.
+//   - Money is kept by rholo itself, in an account that belongs to one case. Only
+//     this contract can open it. The case stands still while its money moves.
 //   - New parts with finished logic are the same contracts as on their own.
 
 import { TESTS, logicOf, partLines, problemsOf, sayValue } from "./logic.js";
+import { hasMoney, moneyProblems, moneyWaits, payerOf } from "./money.js";
 import { isRecord, isRefusal, labelOf, mapOf, readsOnly } from "./process.js";
 
 const PATTERN = { number: "Int", yesno: "Bool", text: "String", person: "String" };
@@ -121,6 +124,8 @@ export function problemsOfApp(design, registry) {
     }
   }
 
+  for (const [id, text] of moneyProblems(map, types)) say(id, text);
+
   const owners = new Set([...real].map((id) => logicOf(design, id).setUpBy));
   if (owners.size > 1) say([...real][1], "One person sets up the whole app, so its parts cannot be set up by different people.");
 
@@ -144,7 +149,11 @@ export function problemsOfApp(design, registry) {
 export function notesOfApp(design, registry) {
   const { map, real } = planOf(design, registry);
   const yes = [...map.nodes.values()].filter(({ id, type }) => (type === "component" || type === "shared") && !real.has(id));
-  return yes.length ? [`Says yes to everything here, because the app has no contract for it yet: ${yes.map(labelOf).join(", ")}.`] : [];
+  const slow = moneyWaits(map).map((id) => labelOf(map.nodes.get(id)));
+  return [
+    ...(yes.length ? [`Says yes to everything here, because the app has no contract for it: ${yes.map(labelOf).join(", ")}. To move money, use “+ Hold money” and “+ Pay out”.`] : []),
+    ...(slow.length ? [`Money stays held for as long as ${slow.join(" or ")} does not answer. Add “if it takes too long” to give it back after a while.`] : []),
+  ];
 }
 
 // ── Rholang ────────────────────────────────────────────────────────────────
@@ -169,6 +178,7 @@ export function rholangOfApp(design, registry) {
   const boxOf = (id) => (real.has(id) ? `at_${names.get(id)}` : names.get(id));
   const records = nodes.filter(isRecord);
   const boxes = nodes.filter((node) => !isRecord(node));
+  const money = hasMoney(map);
   const waits = [...map.late.values()].some((edges) => edges.length);
   const places = (id) => map.nodes.get(id).item.capacity;
   const limited = (id) => Number.isInteger(Number(places(id))) && Number(places(id)) > 0;
@@ -246,6 +256,8 @@ export function rholangOfApp(design, registry) {
         `    @case!(${arrive}.set("open", ${open}).set("skip", c.get("skip").set(${quote(id)}, ${skip}.delete(edge)))) |`, ...indent(work(id), 2), "  }", "}}"];
     }
     if (kind === "stop") return [`@case!(${arrive}) |`, "callOff!(case, *id, me)"];
+    if (kind === "hold") return holdMoney(id);
+    if (kind === "pay") return payMoney(id);
     if (kind !== "decide") return [`@case!(${arrive}) |`, ...work(id)];
     const ways = edges.filter(conditionOf);
     const other = edges.find((edge) => !conditionOf(edge));
@@ -261,6 +273,39 @@ export function rholangOfApp(design, registry) {
       ...ways.flatMap((edge, index) => [`  [${row(index)}] => { // ${comment(sayCondition(edge))}`, ...indent(onward(id, [edge]), 2), "  }"]),
       `  [${row(ways.length)}] => { // otherwise`, ...indent(onward(id, [other]), 2), "  }",
       "  _ => {", ...indent(log(other, "false", '"an answer this needs was never given"', ["callOff!(case, *id, me)"]), 2), "  }", "}"];
+  };
+
+  // Money moves while the case is taken, so calling it off can never pass it by.
+  const logged = (more) => `c.set("log", c.get("log") ++ [[edge, true, ""]] ++ ${more})`;
+  const no = (id, why, back = "", held = "") => par([`@case!(${logged(`${back}[[${quote(id)}, false, ${quote(why)}]]`)}${held})`], refuse(id));
+  const holdMoney = (id) => {
+    const box = quote(id);
+    const { ask, fixed } = map.nodes.get(id).item.amount;
+    return [`match ${ask === undefined ? fixed : `c.get("data").getOrElse(${quote(ask)}, Nil)`} {`, "  amount /\\ Int => {", "    new backCh, addrCh, haveCh, tookCh in {",
+      "      // Here again after going back: what was paid here before is given back first",
+      `      match c.get("held").get(${box}) { Nil => { backCh!([]) } old => { payOut!(case, [(${box}, old)], "gives back", [], *backCh) } } |`,
+      "      for (@back <- backCh) {",
+      '        revAddr!("fromUnforgeable", case, *addrCh) | vault!("getBalance", me, *haveCh) |',
+      "        for (@addr <- addrCh & @have <- haveCh) {",
+      `          if (me == c.get("who").getOrElse(${quote(payerOf(map, id))}, Nil) and amount <= have) {`,
+      '            vault!("transfer", *id, addr, amount, *tookCh) |', "            for (_ <- tookCh) {",
+      ...indent(par([`@case!(${logged(`back ++ [[${box}, true, "holds", amount]]`)}.set("held", c.get("held").set(${box}, [me, amount])))`], work(id)), 7),
+      "            }", "          } else {",
+      ...indent(no(id, "there is not enough money", "back ++ ", `.set("held", c.get("held").delete(${box}))`), 6),
+      "          }", "        }", "      }", "    }", "  }",
+      "  _ => {", ...indent(no(id, "an answer this needs was never given"), 2), "  }", "}"];
+  };
+  const payMoney = (id) => {
+    const box = quote(id);
+    return [`match c.get("who").getOrElse(${quote(map.nodes.get(id).item.to)}, Nil) {`,
+      "  Nil => {", ...indent(no(id, "nobody is there to be paid"), 2), "  }",
+      "  to => {", '    if (c.get("held") == {}) {', ...indent(no(id, "there is no money to pay out"), 3), "    } else {",
+      "      new addrCh, allCh, paidCh in {", '        revAddr!("fromUnforgeable", case, *addrCh) |',
+      '        for (@addr <- addrCh) { vault!("getBalance", addr, *allCh) } |',
+      `        for (@all <- allCh) { payOut!(case, [(${box}, [to, all])], "pays", [], *paidCh) } |`,
+      "        for (@paid <- paidCh) {",
+      ...indent(par([`@case!(${logged("paid")}.set("held", {}))`], work(id)), 5),
+      "        }", "      }", "    }", "  }", "}"];
   };
 
   const boxContract = (node) => {
@@ -294,7 +339,7 @@ export function rholangOfApp(design, registry) {
   const active = roles.filter((id) => map.out.get(id).length || map.late.get(id).length);
   const starting = starts.flatMap((role) => answered(role, () => ({ no: "Nil", yes: [
     "for (@all <- cases) {", "  new case in {", "    match all.size() + 1 { n => {", "      cases!(all.set(n, *case)) |",
-    ...indent(now([`case!({"number": n, "since": now, "open": {${together(role).map((id) => `${quote(id)}: now`).join(", ")}}, "who": {}, "data": {}, "log": [], "wait": {}, "skip": {}, "done": [], "off": false}) |`,
+    ...indent(now([`case!({"number": n, "since": now, "open": {${together(role).map((id) => `${quote(id)}: now`).join(", ")}}, "who": {}, "data": {}, "log": [], "wait": {}, "skip": {}, "done": [], "off": false${money ? ', "held": {}' : ""}}) |`,
       `App!("act", n, ${quote(role)}, *id, answers, *ret)`]), 3),
     "    }}", "  }", "}"] })));
   const acting = active.flatMap((role) => answered(role, (data) => ({ no: "@case!(c)", yes: [
@@ -337,7 +382,16 @@ export function rholangOfApp(design, registry) {
     ["// Somebody has something to do", "contract ask(@case, @role, @edge) = {", ...indent(now(["for (@c <- @case) {",
       '  if (c.get("off")) { @case!(c) } else { @case!(c.set("log", c.get("log") ++ [[edge, true, ""]]).set("open", c.get("open").set(role, now))) }', "}"])), "}"],
     ["// Stop the case, and undo what was done, last things first", "contract callOff(@case, id, @me) = {", "  for (@c <- @case) {",
-      '    if (c.get("off")) { @case!(c) } else {', '      @case!(c.set("off", true).set("open", {}).set("done", [])) | undo!(case, *id, me, c.get("done"))', "    }", "  }", "}"],
+      '    if (c.get("off")) { @case!(c) } else {', ...(money ? ["      // Everybody gets back what they paid in, before anything else", "      new backCh in {",
+        '        payOut!(case, c.get("held").toList(), "gives back", [], *backCh) |', "        for (@back <- backCh) {",
+        '          @case!(c.set("off", true).set("open", {}).set("done", []).set("held", {}).set("log", c.get("log") ++ back)) | undo!(case, *id, me, c.get("done"))', "        }", "      }"]
+        : ['      @case!(c.set("off", true).set("open", {}).set("done", [])) | undo!(case, *id, me, c.get("done"))']), "    }", "  }", "}"],
+    money ? ["// Money leaves the account of a case only here. If it does not move, the whole deploy fails and nothing has happened", "contract payOut(@case, @list, @word, @said, ret) = {", "  match list {",
+      "    [(box, [to, amount]) ...rest] => {", "      new addrCh, purseCh, keyCh, doneCh in {", '        revAddr!("fromUnforgeable", case, *addrCh) |',
+      '        for (@addr <- addrCh) { vault!("findOrCreate", addr, *purseCh) | vault!("unforgeableAuthKey", case, *keyCh) } |',
+      '        for (@(true, purse) <- purseCh & key <- keyCh) { @purse!("transfer", to, amount, *key, *doneCh) } |',
+      "        for (@(ok, why) <- doneCh) {", "          if (ok) { payOut!(case, rest, word, said ++ [[box, true, word, amount]], *ret) }",
+      '          else { vault!("the money did not move", why) }', "        }", "      }", "    }", "    _ => { ret!(said) }", "  }", "}"] : [],
     ["contract undo(@case, id, @me, @list) = {", "  match list {", ...indent(undoing.flat(), 2), "    _ => { Nil }", "  }", "}"],
     ...boxes.map(boxContract),
     ...[...real].map((id) => [`// ${comment(labelOf(map.nodes.get(id)))}, written from what you said it does`, "new give in {", `  give!(*mem_${names.get(id)}) |`, "  for (state <- give) {", ...indent(partLines(design, id, names.get(id)), 2), "  }", "}"]),
@@ -345,7 +399,7 @@ export function rholangOfApp(design, registry) {
     ["// Where everything is kept, so that a page can read it from a node without running anything",
       `index!({"owner": owner, "cases": *cases, "roles": *roles, "holds": {${[...records.map(({ id }) => `${quote(id)}: *${names.get(id)}`), ...[...real].map((id) => `${quote(id)}: *mem_${names.get(id)}`)].join(", ")}}})`],
   ];
-  const fresh = ["App", "index", "ownerCh", "uriCh", "cases", "roles", "ask", "callOff", "undo", ...boxes.map(({ id }) => boxOf(id)), ...records.map(({ id }) => names.get(id)), ...[...real].flatMap((id) => [names.get(id), `mem_${names.get(id)}`])];
+  const fresh = ["App", "index", "ownerCh", "uriCh", "cases", "roles", "ask", "callOff", "undo", ...(money ? ["payOut"] : []), ...boxes.map(({ id }) => boxOf(id)), ...records.map(({ id }) => names.get(id)), ...[...real].flatMap((id) => [names.get(id), `mem_${names.get(id)}`])];
   return `// ${comment(design.app.name) || "An app"}: the whole process, written by Visual RhoBuilder from the drawing.
 // Reviewed by nobody yet. An edit made here is not read back into the design.
 //
@@ -357,7 +411,7 @@ ${lateness.length ? '//   App!("late", case, role, *deployerId, *ret)           
 // Anybody can start as: ${starts.join(", ")}. Every other part needs a name first.
 // Everything in a case can be read by anyone. A deployer id is passed on while a
 // deploy runs, to learn who is calling, and is never kept.
-new rs(\`rho:registry:insertArbitrary\`), revAddr(\`rho:rev:address\`),${waits ? " blockData(`rho:block:data`)," : ""}
+new rs(\`rho:registry:insertArbitrary\`), revAddr(\`rho:rev:address\`),${waits ? " blockData(`rho:block:data`)," : ""}${money ? " vault(`rho:rchain:revVault`)," : ""}
     deployId(\`rho:rchain:deployId\`), deployerId(\`rho:rchain:deployerId\`) in {
   new ${fresh.join(", ")} in {
     revAddr!("fromDeployerId", *deployerId, *ownerCh) |

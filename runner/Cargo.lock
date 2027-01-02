@@ -333,7 +333,7 @@ dependencies = [
 [[package]]
 name = "crypto_box"
 version = "0.9.1"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "aead 0.5.2",
  "crypto_secretbox",
@@ -1311,7 +1311,7 @@ dependencies = [
 [[package]]
 name = "qucalc"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "serde",
  "serde_json",
@@ -1361,7 +1361,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 [[package]]
 name = "rchain-crypto"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "blake2",
  "crypto_box",
@@ -1385,7 +1385,7 @@ dependencies = [
 [[package]]
 name = "rchain-models"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "num-bigint",
  "num-traits",
@@ -1402,7 +1402,7 @@ dependencies = [
 [[package]]
 name = "rchain-rholang"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "async-trait",
  "num-bigint",
@@ -1420,7 +1420,7 @@ dependencies = [
 [[package]]
 name = "rchain-rspace"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "async-recursion",
  "async-trait",
@@ -1433,7 +1433,7 @@ dependencies = [
 [[package]]
 name = "rchain-sdk"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "rchain-shared",
 ]
@@ -1441,7 +1441,7 @@ dependencies = [
 [[package]]
 name = "rchain-shared"
 version = "0.1.0"
-source = "git+https://github.com/rhovision-org/rholo?rev=c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1#c3e15ee8785fcab69e6ff3b84043e1ad5c3d54e1"
+source = "git+https://github.com/rhovision-org/rholo?rev=9c108dc299905992e50d0410cd645ef9009185f5#9c108dc299905992e50d0410cd645ef9009185f5"
 dependencies = [
  "async-trait",
  "lz4_flex",
