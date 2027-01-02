@@ -22,6 +22,7 @@ use rchain_models::normalizer_env::{DEPLOYER_ID_URI, DEPLOY_ID_URI};
 use rchain_models::rholang::RhoType::{RhoDeployId, RhoDeployerId};
 use rchain_models::runtime::{BindPattern, ListParWithRandom, TaggedContinuation};
 use rchain_models::sorted::SortedProc;
+use rchain_rholang::native_state::NativeSystemState;
 use rchain_rholang::runtime::RhoRuntime;
 use rchain_rholang::scheduler::EffectMode;
 use rchain_rholang::storage::RhoMatch;
@@ -142,6 +143,15 @@ impl Runner {
     /// The address a contract sees when this person calls it.
     pub fn address(&self, person: &str) -> Option<String> {
         RevAddress::from_deployer_id(&key_of(person)).map(|address| address.to_base58())
+    }
+
+    /// Give this person play money in this world, as a chain's first block gives
+    /// real accounts theirs. Contracts cannot make money; they only move it.
+    pub fn give(&self, person: &str, amount: u32) -> Result<(), String> {
+        let address = self.address(person).ok_or("this person has no address")?;
+        let amount = i64::from(amount).try_into().map_err(|_| "this is not an amount")?;
+        NativeSystemState::new(self.runtime.native_store()).set_vault_balance(&address, amount);
+        Ok(())
     }
 
     /// The block a contract sees from now on (`rho:block:data`). Time does not

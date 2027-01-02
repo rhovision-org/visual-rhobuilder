@@ -85,7 +85,7 @@ export async function openWorld(design, source) {
 
   const literal = (ask, value) => literalOf(ask, value, (name) => people.some((person) => person.name === name) && world.address(name));
 
-  return { people, deploy, literal, address: (name) => world.address(name), setBlock: (number) => world.set_block(number) };
+  return { people, deploy, literal, address: (name) => world.address(name), give: (name, amount) => world.give(name, amount), setBlock: (number) => world.set_block(number) };
 }
 
 /**

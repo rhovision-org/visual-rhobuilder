@@ -15,6 +15,8 @@
 .task .button { justify-self: start; }
 main input[type="number"] { width: 100%; min-width: 0; padding: 8px 10px; font: inherit; font-size: 13.5px; color: var(--text);
   background: var(--bg-soft); border: 1px solid var(--line); border-radius: 9px; }
+.task .cost { color: var(--amber); font-size: 12.5px; }
+.person-card .purse { margin: -4px 0 8px; color: var(--muted); font-size: 12.5px; }
 .app-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
 .cases { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .case { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
@@ -30,6 +32,7 @@ main input[type="number"] { width: 100%; min-width: 0; padding: 8px 10px; font: 
 
 .box polygon { fill: var(--panel-3); stroke: var(--amber); stroke-width: 1.6; }
 .part-stop rect { stroke: var(--red); }
+.part-hold rect, .part-pay rect { stroke: var(--green); }
 .part-first rect { stroke-dasharray: 10 4; }
 .box:hover polygon, .box:focus-visible polygon { stroke-width: 2.6; }
 .box.selected polygon { stroke-width: 3.2; fill: #21335c; }

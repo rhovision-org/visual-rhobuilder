@@ -259,6 +259,16 @@ test("an app on the network says who may do what, and only plain values reach it
   assert.equal(await app.read(), null, "an app that is not there");
 });
 
+test("a step of an app with money may not cost much, as its sender pays the whole limit", async () => {
+  const limits = [];
+  const chain = { address: `1111${"a".repeat(48)}`, async deploy(_, limit) { limits.push(limit); return [true, 1]; } };
+  const sale = model.normalize(JSON.parse(read("data/sale.json")));
+  for (const [drawing, inputs] of [[design, { item: "pens", amount: 3 }], [sale, { item: "bike", price: 3 }]]) {
+    await (await openApp(chain, { uri: URI, index: INDEX }, drawing, registry)).start({ role: "buyer", inputs });
+  }
+  assert.deepEqual(limits, [3_000_000, 400_000]);
+});
+
 test("the node's values become plain ones", () => {
   assert.deepEqual(plainExpr({ ExprMap: { data: { a: { ExprTuple: { data: [{ ExprBool: { data: true } }, text("x")] } }, b: { ExprSet: { data: [] } } } } }), { a: [true, "x"], b: [] });
 });
