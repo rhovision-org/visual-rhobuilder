@@ -92,6 +92,9 @@ thing has arrived. A no, or nobody answering in time, gives it back.
 - **Before real money:** a person's deploy hands the contract their deployer id, which rholo accepts as the key to their account.
   The contract written here uses it for the stated amount only, but somebody else's contract behind a link could take more.
 
+- On the testnet a step that takes money from its sender also costs them its whole work limit (400 000 of the 30 000 000 they
+  start with), because rholo does not give the unused part back in that one case. The limit is `MONEY_STEP` in `src/app-net.js`.
+
 The blocks in the list **Already made for rholo** come from rhobuilder's registry. It lists a testnet address only for r-cash, and
 nothing was there on 2027-01-02. So an app cannot call these blocks. They say yes to everything, and the page says which.
 
