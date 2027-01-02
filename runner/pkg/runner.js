@@ -71,6 +71,28 @@ export class Runner {
         return ret;
     }
     /**
+     * Give this person play money in this world, as a chain's first block gives
+     * real accounts theirs. Contracts cannot make money; they only move it.
+     * @param {string} person
+     * @param {number} amount
+     */
+    give(person, amount) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val2 = +amount;
+            const ptr0 = passStringToWasm0(person, wasm.__wbindgen_export4, wasm.__wbindgen_export5);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.runner_give(retptr, this.__wbg_ptr, ptr0, len0, val2);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeFromExternrefTable0(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The block a contract sees from now on (`rho:block:data`). Time does not
      * pass by itself here, so whoever holds the world says how late it is.
      * @param {number} number
@@ -204,7 +226,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_9715(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_9718(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -252,7 +274,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 792, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_9710);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_9713);
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
@@ -275,14 +297,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_9715(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_9715(arg0, arg1, arg2, arg3);
+function __wasm_bindgen_func_elem_9718(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9718(arg0, arg1, arg2, arg3);
 }
 
-function __wasm_bindgen_func_elem_9710(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_9713(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
-        wasm.__wasm_bindgen_func_elem_9710(retptr, arg0, arg1, arg2);
+        wasm.__wasm_bindgen_func_elem_9713(retptr, arg0, arg1, arg2);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

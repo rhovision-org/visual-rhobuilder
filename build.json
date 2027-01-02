@@ -1,14 +1,14 @@
 {
   "name": "visual-rhobuilder",
   "version": "0.1.0",
-  "commit": "77ea22942ed5785c7c56d52ea6431120e98e13d1",
-  "builtAt": "2026-12-31T19:24:42.400Z",
+  "commit": "5cc8406f1b7aa2a724019c5709af7a07fe59f707",
+  "builtAt": "2027-01-02T15:28:47.876Z",
   "entry": "index.html",
   "files": [
     {
       "path": "app-view.css",
-      "bytes": 3598,
-      "sha256": "07caaccd266c1e75b3f67c50214421a5c35cb6e9fab6ed49a97afbee730d968d"
+      "bytes": 3796,
+      "sha256": "b7a60f2db0a56d821610bb699eb440c1043f26e3e84e86188e340430ab3f7e8f"
     },
     {
       "path": "cooperation.html",
@@ -61,6 +61,11 @@
       "sha256": "c9d58207daaf1285c508631f91f7feafd820c5afe551f440221e086862b853e9"
     },
     {
+      "path": "data/sale.json",
+      "bytes": 6647,
+      "sha256": "986b8334c3a54a90b237e838106286ac2e7bc5ff7c1e20cb469888d269be3e31"
+    },
+    {
       "path": "data/SOURCES.json",
       "bytes": 943,
       "sha256": "c08dd54f9f4ab2fb9c1220445cfc7b8c8fc151401d488efd256eb558c5d54965"
@@ -107,8 +112,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 10320,
-      "sha256": "998fc4420f6001df1c799a0aa820e270545039c2107cdee46a74240a52ae4a3e"
+      "bytes": 10617,
+      "sha256": "2f7652c9dc8bd724e8111ca9b25763daa594633d83f8d442d09cb50c4eeca2f4"
     },
     {
       "path": "logic-form.css",
@@ -122,38 +127,38 @@
     },
     {
       "path": "runner/pkg/runner_bg.wasm",
-      "bytes": 2139023,
-      "sha256": "1e39b15fada3990bb2fdc4c455a094632a8962281ac4db0777bf157001e0acc3"
+      "bytes": 2139804,
+      "sha256": "c1fc936c16e63e6ddf4085df9b817489eb7fbd1d484e6387f7b12ccb2135eb43"
     },
     {
       "path": "runner/pkg/runner.js",
-      "bytes": 19482,
-      "sha256": "069236ed2611d0f01d2eb3f4139310454201ae0624a1506dab15fe613322830c"
+      "bytes": 20408,
+      "sha256": "a792fb2b106fe86c619bc46bd03033819e23c9221887e1223d3d439cfc1b7e2a"
     },
     {
       "path": "src/app-contract.js",
-      "bytes": 27897,
-      "sha256": "1159e0226e609f382efc86e321c40257360f5b33113148bc03b852ef174a6687"
+      "bytes": 32603,
+      "sha256": "886e210502391483efbc487fc0e4aad7dde6ee9b1071a7f46aac6c4f4f805dbe"
     },
     {
       "path": "src/app-net.js",
-      "bytes": 4477,
-      "sha256": "88a15b0441016eec741888725357ce49949e657b4c31808b1592ce043dd6bf2b"
+      "bytes": 4973,
+      "sha256": "c555bbc6fd68c4d3611f54f248b379636ca62482448e889428131979a85f1c37"
     },
     {
       "path": "src/app-run.js",
-      "bytes": 3943,
-      "sha256": "4aec18fc1054c8340a9c1f8c11a9454269d451aa214cc910fe4cc237e429ab50"
+      "bytes": 4635,
+      "sha256": "aab75527e94a3d42d79a1d20766bb29e81346a95eaef1db5bac66aa7f6de6dd3"
     },
     {
       "path": "src/app-view.js",
-      "bytes": 22542,
-      "sha256": "a10c6da87eef790a27fb82e05d371e81da3147f47925c83e12730dcb595744db"
+      "bytes": 23948,
+      "sha256": "f1ca29a3bec1ddf087df3e01936106e0d8b65e973502bb19b038ab5b8a21d1b3"
     },
     {
       "path": "src/app.js",
-      "bytes": 74216,
-      "sha256": "e556e5f7c44252ea50199e7875c5239cfd3918c9ad6163d6fb9c952338d4128d"
+      "bytes": 76270,
+      "sha256": "b8a1da99954bf641c10bad8f8506cba3c3e502ced54487ce188441089bfda615"
     },
     {
       "path": "src/cooperation-app.js",
@@ -167,8 +172,8 @@
     },
     {
       "path": "src/design-model.js",
-      "bytes": 18719,
-      "sha256": "606b2b2e0c0047dcad9e1c7b7e9d6d39141ef314d0096db632da747b5d6cc542"
+      "bytes": 18941,
+      "sha256": "61e66550b52be5d2fd1c048c2b5900ca4d2607dd62d181e8db869e2b8b9d4807"
     },
     {
       "path": "src/engine.js",
@@ -182,8 +187,8 @@
     },
     {
       "path": "src/help-topics.js",
-      "bytes": 15215,
-      "sha256": "efdad4c2e1e94175a38777ee58caa1ebf3f28f16854fdbb6491b64ee1df02db1"
+      "bytes": 15698,
+      "sha256": "7797fae088c0d10943ece86f858b145debf325a9a2321e2bc20d30b33e99c672"
     },
     {
       "path": "src/help.js",
@@ -206,6 +211,11 @@
       "sha256": "abec997dd59b99829db5be25c97bf440747f0b9ea748f141be302ee4b9ced158"
     },
     {
+      "path": "src/money.js",
+      "bytes": 5199,
+      "sha256": "ba0f15d6500f9831c767a4dcbb37af50a74f6ac7a05b8cb0dde6afd130dd8140"
+    },
+    {
       "path": "src/network.js",
       "bytes": 12340,
       "sha256": "490d98cc9cfe693866379d854c13a1226588c99036694c48f1732bfadb114cc3"
@@ -222,8 +232,8 @@
     },
     {
       "path": "src/runner.js",
-      "bytes": 6277,
-      "sha256": "f33318a03a7a6529d897d0431292d9c8953461d7a4a92f7ecd8305245549095c"
+      "bytes": 6327,
+      "sha256": "dd07b33756715c1472819ae303f8c50f8ce0e620584c8510b15dc8ef7c8a79ed"
     },
     {
       "path": "src/trust-view.js",

@@ -4,6 +4,8 @@
 
 import { peopleIn, quote, rholangOfApp } from "./app-contract.js";
 import { messagesOf, verdictOf } from "./app-run.js";
+import { mapOf } from "./process.js";
+import { hasMoney } from "./money.js";
 import { NO_MONEY } from "./network.js";
 import { literalOf } from "./runner.js";
 
@@ -17,6 +19,11 @@ export const isAddress = (text) => ADDRESS.test(text ?? "");
 // comes back. Purchase approval took about 100 000 to set up and 40 000 a step.
 const SET_UP = 10_000_000;
 const STEP = 3_000_000;
+// rholo (9c108dc2, and dev on 2027-01-02) does not give back the unused part of
+// a step when the same step takes money from its sender: the merge keeps the
+// balance from before the refund. So steps of an app with money allow less: the
+// Safe sale takes about 55 000. Take this out when rholo gives the rest back.
+const MONEY_STEP = 400_000;
 const LATEST = 20; // how many cases are read, newest first
 
 // Free test money is fetched the first time, and again when it has run out.
@@ -57,6 +64,7 @@ export async function openApp(chain, { uri, index }, input, registry, say = () =
   const design = structuredClone(input);
   const { roles, starts, active, questions } = peopleIn(design, registry);
   const message = messagesOf(questions, (ask, value) => literalOf(ask, value, (address) => isAddress(address) && address));
+  const limit = hasMoney(mapOf(design, registry)) ? MONEY_STEP : STEP;
   let last = null; // what the last settled block said
 
   const app = {
@@ -86,7 +94,7 @@ export async function openApp(chain, { uri, index }, input, registry, say = () =
       const send = write(what);
       return verdictOf(await pay(chain, `new rl(\`rho:registry:lookup\`), id(\`rho:rchain:deployerId\`), out(\`rho:rchain:deployId\`), found in {
   rl!(\`${uri}\`, *found) | for (app <- found) { ${send} }
-}`, STEP, say, "Sending. The network needs a moment to agree…"));
+}`, limit, say, "Sending. The network needs a moment to agree…"));
     };
   }
   return app;

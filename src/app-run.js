@@ -4,6 +4,8 @@
 
 import { peopleIn, quote, rholangOfApp } from "./app-contract.js";
 import { logicOf } from "./logic.js";
+import { hasMoney } from "./money.js";
+import { mapOf } from "./process.js";
 import { SETTER, openWorld } from "./runner.js";
 
 const PRELUDE = "rl(`rho:registry:lookup`), id(`rho:rchain:deployerId`), out(`rho:rchain:deployId`)";
@@ -22,6 +24,8 @@ export function messagesOf(questions, literal) {
 /** The app says (true, a case number) or (false, a reason). */
 export const verdictOf = ([ok, result]) => (ok ? { ok, reason: null, number: Number.isInteger(result) ? result : null } : { ok, reason: result, number: null });
 
+export const PURSE = 1000; // the play money everybody begins with
+
 /**
  * Set the app up and return it. Every person's answers go through the contract,
  * which decides; nothing here moves a case along.
@@ -31,17 +35,20 @@ export const verdictOf = ([ok, result]) => (ok ? { ok, reason: null, number: Num
  *   cases()   every case: { number, open, who, data, log, off, since }
  *   look(id)  what a record or a part holds
  *   read()    all of that at once: { cases, holds: [[id, value]] }
+ *   money()   what everybody has, by name, or null if the drawing moves no money
  *   wait(n)   let n blocks go by
  */
 export async function startApp(input, registry, source) {
   const design = structuredClone(input); // edits after this do not reach the app
-  const { people, deploy, literal, address, setBlock } = await openWorld(design, source);
+  const { people, deploy, literal, address, give, setBlock } = await openWorld(design, source);
   const { roles, starts, active, questions } = peopleIn(design, registry);
   const owner = design.components.map(({ id }) => logicOf(design, id)?.setUpBy).find(Boolean);
   const setter = owner ? `${owner} 1` : SETTER;
   let block = 1;
   setBlock(block);
   const [uri] = await deploy(rholangOfApp(design, registry), setter);
+  const money = hasMoney(mapOf(design, registry));
+  if (money) for (const { name, actor } of people) if (actor) give(name, PURSE);
   const call = (send, person) =>
     deploy(`new ${PRELUDE}, found in { rl!(\`${uri}\`, *found) | for (app <- found) { ${send} } }`, person);
   const message = messagesOf(questions, literal);
@@ -67,6 +74,14 @@ export async function startApp(input, registry, source) {
       const holds = [];
       for (const { id } of [...design.components, ...design.resources]) holds.push([id, await this.look(id)]);
       return { cases: await this.cases(), holds: holds.filter(([, value]) => value !== null) };
+    },
+    async money() {
+      if (!money) return null;
+      const all = {};
+      for (const { name, actor } of people) {
+        if (actor) all[name] = await deploy(`new vault(\`rho:rchain:revVault\`), out(\`rho:rchain:deployId\`) in { vault!("getBalance", "${address(name)}", *out) }`, setter);
+      }
+      return all;
     },
     look: (id) => call(`app!("look", "${id}", *out)`, setter),
     wait(blocks) {

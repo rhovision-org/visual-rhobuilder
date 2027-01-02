@@ -2,7 +2,7 @@
 // Editing is src/design-model.js, running is src/process.js, and the verdict and
 // the contracts come from rhobuilder itself through src/engine.js.
 
-import { problemsOfApp, rholangOfApp, sayCondition } from "./app-contract.js";
+import { answersIn, problemsOfApp, rholangOfApp, sayCondition } from "./app-contract.js";
 import { createAppView } from "./app-view.js";
 import * as model from "./design-model.js";
 import { loadEngine } from "./engine.js";
@@ -317,6 +317,8 @@ function subtitle(node) {
   if (isRecord(node)) return recordNote(node.id);
   if (node.type === "shared") return `shared · ${node.item.owner}`;
   if (node.type === "component") return ratingNote(node.id) ?? memoryNote(node.id) ?? node.item.primitive ?? TAG_WORDS[node.item.tag] ?? node.item.tag;
+  if (node.item.kind === "hold") return `holds ${node.item.amount?.ask ?? node.item.amount?.fixed ?? "money"}`;
+  if (node.item.kind === "pay") return node.item.to ? `all it holds, to ${node.item.to}` : "pays what it holds";
   return STEP_NOTES[node.item.kind] ?? (node.item.kind || "part");
 }
 
@@ -1130,7 +1132,26 @@ function resourceForm(item) {
 function stepForm(item) {
   if (!(item.kind in model.STEP_KINDS)) return [h("p", { className: "tag-line" }, "Part of the design's graph")];
   return [choice("kind", "What does this step do?", item.kind, Object.entries(model.STEP_KINDS),
-    (kind) => edit((design) => { selectedItem(design).kind = kind; }))];
+    (kind) => edit((design) => { selectedItem(design).kind = kind; })), ...moneyForm(item)];
+}
+
+function moneyForm(item) {
+  const missing = (value, options) => (options.some(([key]) => key === value) ? options : [[value, value ? `${value} (not there any more)` : "choose…"], ...options]);
+  if (item.kind === "pay") {
+    const people = state.design.actors.map((actor) => [actor.id, actor.label ?? actor.id]);
+    return [choice("to", "Who gets it?", item.to ?? "", missing(item.to ?? "", people), (to) => edit((design) => { selectedItem(design).to = to; })),
+      h("p", { className: "panel-note" }, "They get everything this case holds. It must be somebody who has already done something in the case, so that the app knows who they are.")];
+  }
+  if (item.kind !== "hold") return [];
+  // A question is kept with a mark in front, so that it cannot be taken for "the same every time".
+  const numbers = [...answersIn(state.design, state.registry)].filter(([, type]) => type === "number").map(([name]) => [`?${name}`, `what is answered to “${name}”`]);
+  const now = item.amount?.ask !== undefined ? `?${item.amount.ask}` : item.amount ? "fixed" : "";
+  return [
+    choice("amount", "How much?", now, missing(now, [...numbers, ["fixed", "the same every time"]]),
+      (value) => edit((design) => { selectedItem(design).amount = value === "fixed" ? { fixed: 10 } : { ask: value.slice(1) }; })),
+    now === "fixed" && field("fixed", "Amount", item.amount.fixed, (value) => edit((design) => { selectedItem(design).amount = { fixed: Number(value) }; }), { commit: true }),
+    h("p", { className: "panel-note" }, "Whoever acts right before this step pays. The app keeps the money in an account of its own on rholo until a “Pay out” step. If the case is called off first, they get it back."),
+  ];
 }
 
 const MODES = { send: "sends to it", read: "looks at it", change: "changes it", again: "goes back and repeats", recovery: "only if refused",
@@ -1451,6 +1472,7 @@ function renderLevel() {
 // ── Start ──────────────────────────────────────────────────────────────────
 
 const EXAMPLES = {
+  sale: ["Safe sale: the app holds the money", "./data/sale.json"],
   purchase: ["Purchase approval: decide, wait, undo", "./data/purchase.json"],
   faulty: ["Two guests, one seat", "./data/faulty-booking.json"],
   safe: ["Two guests, one owner", "./data/safe-booking.json"],
@@ -1483,7 +1505,7 @@ function setUpButtons(examples) {
   $("add-actor").onclick = () => add((design) => model.addActor(design));
   $("add-step").onclick = () => add((design) => model.addStep(design));
   $("add-join").onclick = () => add((design) => model.addStep(design, "join"));
-  for (const kind of ["decide", "first", "stop"]) $(`add-${kind}`).onclick = () => add((design) => model.addStep(design, kind));
+  for (const kind of ["decide", "first", "stop", "hold", "pay"]) $(`add-${kind}`).onclick = () => add((design) => model.addStep(design, kind));
   $("add-resource").onclick = () => add((design) => model.addResource(design));
   $("add-trust").onclick = () => add((design) => {
     const { ratings } = trustOf(design, (id) => logicOf(design, id)) ?? {};
